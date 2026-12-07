@@ -1,6 +1,7 @@
 // Helpers for the KYC / document uploads in checkout.
 //
-// The proxy in front of the API caps request bodies at 1 MB and rejects
+// The proxy in front of the API caps request bodies (nginx
+// `client_max_body_size`; 6 MB on production) and rejects
 // anything bigger with a bare `413` before Express ever sees it — which is
 // what guests on permit products (Jolly Buoy, Red Skin, Barren) were hitting
 // with photos straight off a phone camera. So: re-encode images in the
