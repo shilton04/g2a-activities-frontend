@@ -135,6 +135,14 @@
               >
                 {{ uploadState[index].error }}
               </div>
+
+              <!-- File Size / Format Hint -->
+              <div
+                v-else-if="!kyc.document?.document_id"
+                class="text-grey text-caption mt-1"
+              >
+                {{ uploadHint() }}
+              </div>
             </v-col>
           </v-row>
         </v-container>
@@ -189,6 +197,11 @@ import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import { bookingStore } from "@/store/booking";
 import apiClient from "@/services/api.js";
 import DocumentPreview from "@/components/common/DocumentPreview.vue";
+import {
+  prepareDocumentForUpload,
+  uploadErrorMessage,
+  uploadHint,
+} from "@/utils/documentUpload";
 
 /*
 |--------------------------------------------------------------------------
@@ -650,10 +663,26 @@ const handleFileChange = async (event, index) => {
     error: "",
   };
 
+  /*
+   * Shrink camera photos before they go anywhere - the proxy rejects
+   * bodies over the upload limit with a bare 413.
+   */
+  const { file: prepared, error: prepareError } =
+    await prepareDocumentForUpload(file);
+
+  if (prepareError) {
+    uploadState[index] = {
+      uploading: false,
+      error: prepareError,
+    };
+
+    return;
+  }
+
   try {
     const formData = new FormData();
 
-    formData.append("file", file);
+    formData.append("file", prepared);
     formData.append("name", idProofLabel(kyc.id_proof_type));
 
     const { data } = await apiClient.post(
@@ -681,10 +710,7 @@ const handleFileChange = async (event, index) => {
   } catch (err) {
     uploadState[index] = {
       uploading: false,
-      error:
-        err.response?.data?.message ||
-        err.message ||
-        "Failed to upload document. Please try again.",
+      error: uploadErrorMessage(err),
     };
   }
 };
