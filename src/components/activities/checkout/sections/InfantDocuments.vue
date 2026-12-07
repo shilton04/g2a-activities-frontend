@@ -69,6 +69,10 @@
         <div v-if="uploadError" class="text-error text-caption mt-1">
           {{ uploadError }}
         </div>
+
+        <div v-else class="text-grey text-caption mt-1">
+          {{ uploadHint() }}
+        </div>
       </template>
     </v-container>
   </v-card>
@@ -82,6 +86,11 @@ import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import { bookingStore } from "@/store/booking";
 import apiClient from "@/services/api.js";
 import DocumentPreview from "@/components/common/DocumentPreview.vue";
+import {
+  prepareDocumentForUpload,
+  uploadErrorMessage,
+  uploadHint,
+} from "@/utils/documentUpload";
 
 const props = defineProps({
   config: {
@@ -169,9 +178,23 @@ const handleFileChange = async (event) => {
   uploading.value = true;
   uploadError.value = "";
 
+  /*
+   * Shrink camera photos before they go anywhere - the proxy rejects
+   * bodies over the upload limit with a bare 413.
+   */
+  const { file: prepared, error: prepareError } =
+    await prepareDocumentForUpload(file);
+
+  if (prepareError) {
+    uploading.value = false;
+    uploadError.value = prepareError;
+
+    return;
+  }
+
   try {
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", prepared);
     formData.append(
       "name",
       `Infant Document ${infantDocuments.value.documents.length + 1}`,
@@ -193,10 +216,7 @@ const handleFileChange = async (event) => {
       document_url: doc.url ?? doc.file_url ?? doc.document_url ?? null,
     });
   } catch (err) {
-    uploadError.value =
-      err.response?.data?.message ||
-      err.message ||
-      "Failed to upload document. Please try again.";
+    uploadError.value = uploadErrorMessage(err);
   } finally {
     uploading.value = false;
   }
