@@ -374,9 +374,10 @@ const validateIdNumber = (value, type) => {
 
   switch (type) {
     case "passport":
-      // Indian passport format: 1 letter + 7 digits
-      if (!/^[A-Z][0-9]{7}$/i.test(id)) {
-        return "Enter a valid passport number (e.g. A1234567)";
+      // International passports (ICAO 9303): 6-9 letters/digits, e.g.
+      // India A1234567, USA 123456789, UK 123456789, Germany C01X00T47
+      if (!/^[A-Z0-9]{6,9}$/i.test(id)) {
+        return "Enter a valid passport number (6-9 letters or digits, no spaces)";
       }
       break;
 
